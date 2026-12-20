@@ -1541,7 +1541,7 @@
         ingest(data);
         showOnly('content');
         positionTabIndicator(false);
-        setStatus('live', (RAW.rows.length) + ' rows loaded' + (badCells ? ' \u00b7 \u26a0 ' + badCells + ' cell(s) in number columns were not numbers and were read as 0 \u2014 check the Data tab' : '') + (TARGET_IDX.costPremium === undefined ? ' · ⚠ old Apps Script: budget by type is not being served — redeploy Code.gs' : ''));
+        setStatus('live', (RAW.rows.length) + ' rows loaded' + (coercedBad ? ' \u00b7 \u26a0 ' + coercedBad + ' cell(s) in number columns were not numbers and were read as 0 \u2014 check the Data tab' : '') + (TARGET_IDX.costPremium === undefined ? ' · ⚠ old Apps Script: budget by type is not being served — redeploy Code.gs' : ''));
         var t = data.generatedAt ? new Date(data.generatedAt) : new Date();
         els.footerTime.textContent = t.toLocaleString();
       })
