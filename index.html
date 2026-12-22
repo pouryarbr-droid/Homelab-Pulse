@@ -158,6 +158,22 @@
   .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:720px){.grid-2{grid-template-columns:1fr}}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+
+  .head-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .export-btn{min-height:34px;white-space:nowrap}
+  .tile-group-title{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);margin-top:10px}
+  .tile-group-title:first-child{margin-top:0}
+  .tile.missing .value{color:var(--text-faint)}
+  .table-wrap.wide{overflow-x:auto}
+  .table-wrap.wide table{min-width:max-content}
+  .table-wrap.wide th,.table-wrap.wide td{white-space:nowrap;padding-left:10px;padding-right:10px}
+  .table-wrap td.name{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  tr.clickable{cursor:pointer}
+  tr.selected td{background:color-mix(in srgb, var(--accent) 18%, transparent)}
+  .table-note{font-size:12px;color:var(--text-faint);margin:10px 0}
+  .chart-wrap.series{position:relative;height:320px}
+  .chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;color:var(--text-dim);margin:0}
+  .chart-empty[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -284,33 +300,22 @@
       <div class="panel">
         <div class="panel-head">
           <h3>Breakdown</h3>
-          <select id="breakdown-dim-select">
-            <option value="channelType">Channel Type</option>
-            <option value="source">Source</option>
-            <option value="sourceMedium">Source / Medium</option>
-            <option value="campaign">Campaign</option>
-            <option value="landingPage">Landing Page</option>
-            <option value="copy">Copy</option>
-          </select>
+          <div class="head-controls">
+            <select id="breakdown-dim-select" aria-label="Group by">
+              <option value="channelType">Channel Type</option>
+              <option value="source">Source</option>
+              <option value="sourceMedium">Source / Medium</option>
+              <option value="campaign">Campaign</option>
+              <option value="landingPage">Landing Page</option>
+              <option value="copy">Copy</option>
+            </select>
+            <button type="button" class="ghost export-btn" data-export="breakdown">Export to Excel</button>
+          </div>
         </div>
-        <div class="table-wrap expanded">
-          <table id="breakdown-table">
-            <thead><tr>
-              <th>#</th>
-              <th class="sortable" data-sort="name">Group</th>
-              <th class="num sortable" data-sort="impressions">Impressions</th>
-              <th class="num sortable" data-sort="clicks">Clicks</th>
-              <th class="num sortable" data-sort="leads">Leads</th>
-              <th class="num sortable" data-sort="mqlCol" id="bd-th-mql">Direct MQL</th>
-              <th class="num sortable" data-sort="orders">Orders</th>
-              <th class="num sortable" data-sort="cost">Cost (IRR)</th>
-              <th class="num sortable" data-sort="cpl">Cost per Lead</th>
-              <th class="num sortable" data-sort="cpmql" id="bd-th-cpmql">Cost per Direct MQL</th>
-              <th class="num sortable" data-sort="cpo">Cost per Order</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
+        <div class="table-wrap expanded wide">
+          <table id="breakdown-table"><thead></thead><tbody></tbody></table>
         </div>
+        <p class="table-note">Rates such as CTR, STC, LTS, CPM, CPC and CPS count only rows that have both numbers. A dash means there is no data.</p>
       </div>
     </section>
   </div>
@@ -318,17 +323,18 @@
   <div id="tab-landing" class="tab-panel" hidden>
     <section>
       <div class="panel">
-        <div class="panel-head"><h3>Landing Pages Performance</h3></div>
-        <div id="lp-summary" class="summary-line"></div>
-        <div class="grid-2">
-          <div class="chart-wrap"><canvas id="lp-chart"></canvas></div>
-          <div class="table-wrap">
-            <table id="lp-table">
-              <thead><tr><th>#</th><th>Landing Page</th><th class="num">Sessions</th><th class="num">Leads</th><th class="num">Sess&rarr;Lead</th><th class="num">MQL</th><th class="num">Orders</th><th class="num">Cost</th><th class="num">CPL</th><th class="num">CPO</th></tr></thead>
-              <tbody></tbody>
-            </table>
+        <div class="panel-head">
+          <h3>Landing Pages Performance</h3>
+          <div class="head-controls">
+            <select id="lp-metric" aria-label="Trend metric"><option value="leads">Leads</option><option value="clicks">Clicks</option><option value="sessions">Sessions</option><option value="stc">STC %</option><option value="lts">LTS %</option></select>
+            <select id="lp-gran" aria-label="Trend steps"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+            <button type="button" class="ghost export-btn" data-export="landing">Export to Excel</button>
           </div>
         </div>
+        <div id="lp-summary" class="summary-line"></div>
+        <div class="chart-wrap series"><canvas id="lp-chart"></canvas><p id="lp-empty" class="chart-empty" hidden></p></div>
+        <p class="table-note">The chart shows the five biggest. Click a row to see only that one; click it again to go back.</p>
+        <div class="table-wrap wide"><table id="lp-table"><thead></thead><tbody></tbody></table></div>
       </div>
     </section>
   </div>
@@ -336,17 +342,18 @@
   <div id="tab-copies" class="tab-panel" hidden>
     <section>
       <div class="panel">
-        <div class="panel-head"><h3>Copies Performance</h3></div>
-        <div id="cp-summary" class="summary-line"></div>
-        <div class="grid-2">
-          <div class="chart-wrap"><canvas id="cp-chart"></canvas></div>
-          <div class="table-wrap">
-            <table id="cp-table">
-              <thead><tr><th>#</th><th>Campaign &middot; Copy</th><th class="num">Leads</th><th class="num">MQL</th><th class="num">MQL&rarr;Order</th><th class="num">Orders</th><th class="num">Cost</th><th class="num">CPL</th></tr></thead>
-              <tbody></tbody>
-            </table>
+        <div class="panel-head">
+          <h3>Copies Performance</h3>
+          <div class="head-controls">
+            <select id="cp-metric" aria-label="Trend metric"><option value="send">Impressions / Send</option><option value="clicks">Clicks</option><option value="ctr">CTR %</option><option value="leads">Leads</option></select>
+            <select id="cp-gran" aria-label="Trend steps"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+            <button type="button" class="ghost export-btn" data-export="copies">Export to Excel</button>
           </div>
         </div>
+        <div id="cp-summary" class="summary-line"></div>
+        <div class="chart-wrap series"><canvas id="cp-chart"></canvas><p id="cp-empty" class="chart-empty" hidden></p></div>
+        <p class="table-note">The chart shows the five biggest. Click a row to see only that one; click it again to go back.</p>
+        <div class="table-wrap wide"><table id="cp-table"><thead></thead><tbody></tbody></table></div>
       </div>
     </section>
   </div>
@@ -459,8 +466,6 @@
   var trendGranularity = 'daily'; // daily | weekly | monthly | yearly
   var forecastOn = false; // the "Forecast" checkbox on the trend chart
   var breakdownDim = 'channelType';
-  var breakdownSort = { key: 'cpl', dir: 'asc' }; // default matches the table's old fixed "best CPL first" order
-  var BREAKDOWN_SORT_DEFAULT_DIR_ = { name:'asc', impressions:'desc', clicks:'desc', mqlCol:'desc', leads:'desc', mql:'desc', orders:'desc', cost:'desc', cpl:'asc', cpmql:'asc', cpo:'asc' };
   var activeTab = 'overview';
   var charts = { trend: null, breakdown: null, lp: null, cp: null };
 
@@ -474,7 +479,7 @@
    'content','tiles','date-filter-select','custom-range','from-y','from-m','from-d','to-y','to-m','to-d','channel-type-select','type-select','range-label',
    'trend-metric-select','trend-granularity-select','breakdown-dim-select','footer-time',
    'forecast-toggle','forecast-toggle-label','forecast-hint',
-   'lp-summary','cp-summary','brief-tiles'].forEach(function(id){
+   'lp-summary','cp-summary','brief-tiles','lp-metric','lp-gran','cp-metric','cp-gran'].forEach(function(id){
     els[id.replace(/-([a-z])/g,function(_,c){return c.toUpperCase();})] = document.getElementById(id);
   });
 
@@ -613,44 +618,89 @@
     return tfield(row, metricKey); // blended column exists for leads/inzone/mql/orders
   }
 
-  // CPMQL divides by DIRECT MQL (the MQL the campaign's own type earned) — the same MQL the plan is set on.
-  // The Communication view has no direct/indirect split, so there it divides by its single MQL number.
-  var RATIO_DENOM = { cpl:'leads', cpmql:'mqlDirect', cpo:'orders' };
-  function cpmqlDenomKey(){ return isLumpType(typeFilter) ? 'mql' : 'mqlDirect'; }
+  // Plan for a list of month fractions. Rates come from the day-weighted numerator and denominator plans.
+  // CPMQL divides by DIRECT MQL, the MQL the plan is set on.
+  var PLAIN_PLAN_ = { cost:1, impressions:1, sms:1, clicks:1, sessions:1, leads:1, inzone:1, mqlDirect:1, orders:1, upsell:1 };
+  // ---------- KPI Inputs tab ----------
+  // When the script sends it, this tab is the only source of targets, AOV and revenue share. Without it
+  // (old Apps Script still deployed) the built-in targets above are used.
+  var INPUTS = null;
+  var REVENUE_SHARE = 1;
+  var BUILTIN_AOV_ = null;
+  function readInputs(p){
+    if (!p || !p.rows) return null;
+    var map = {};
+    p.rows.forEach(function(r){ map[String(r[0]).trim() + '|' + String(r[1]).trim() + '|' + String(r[2]).trim()] = r[3] || {}; });
+    return { map: map, aov: +p.aov || 0, share: +p.share || 0, basis: String(p.basis || '').trim().toLowerCase() };
+  }
+  function inputRow_(view, jy, jmIdx){ return INPUTS.map[jy + '|' + JMONTHS_FULL[jmIdx-1] + '|' + view]; }
+  // A typed target for the current filters, or null when the cell is blank.
+  function inputValue(metricKey, jy, jmIdx){
+    var type = typeFilter ? (typeFilter === 'Free' ? 'Non-insurance' : typeFilter) : '';
+    var ch = channelTypeFilter === MESSENGERS_FILTER ? 'Messengers' : String(channelTypeFilter || '').trim();
+    if (type && ch && ch !== 'Performance') return null; // no rows for a type and a channel together
+    var row = inputRow_(type || ch || 'All', jy, jmIdx);
+    var v = row ? row[metricKey] : undefined;
+    if (v === undefined && !type && ch === 'Performance'){ row = inputRow_('All', jy, jmIdx); v = row ? row[metricKey] : undefined; }
+    return v === undefined ? null : v;
+  }
+  function revenueBasis_(){ return 'orders'; }
 
-  function monthlyRatioTarget(metricKey, jy, jmIdx){
-    var denomKey = RATIO_DENOM[metricKey];
-    var c = monthlyTargetFor('cost', jy, jmIdx);
-    var den = monthlyTargetFor(denomKey, jy, jmIdx);
-    return den ? c/den : 0;
+  function planTarget(metricKey, months){
+    return INPUTS ? inputPlanTarget(metricKey, months) : builtInPlanTarget(metricKey, months);
+  }
+  // A filled cell is the target. A blank one is calculated from the filled volume and budget cells where it can be.
+  // Volumes are prorated by days; typed rates are day-weighted over the months that have one.
+  function inputPlanTarget(metricKey, months){
+    var m = METRICS[metricKey];
+    if (!m) return 0;
+    if (metricKey === 'revenue'){
+      var basis = revenueBasis_();
+      return months.reduce(function(t, x){
+        var gmv = inputValue('revenue', x.jy, x.jm);
+        if (gmv === null) gmv = (inputValue(basis, x.jy, x.jm) || 0) * AOV_IRR;
+        return t + gmv * x.frac;
+      }, 0) * REVENUE_SHARE;
+    }
+    var typed = 0, weight = 0;
+    months.forEach(function(x){ var v = inputValue(metricKey, x.jy, x.jm); if (v !== null){ typed += v * x.frac; weight += x.frac; } });
+    if (weight) return (m.den || m.fmt === 'pct') ? typed / weight : typed;
+    if (metricKey === 'roas' || metricKey === 'roi'){
+      var cost = inputPlanTarget('cost', months), rev = inputPlanTarget('revenue', months);
+      return cost && rev ? rev / cost * 100 - (metricKey === 'roi' ? 100 : 0) : 0;
+    }
+    if (!m.den || m.paired) return 0;
+    var den = inputPlanTarget(denKey(metricKey), months), num = inputPlanTarget(m.num, months);
+    return den && num ? num / den * (m.fmt === 'pct' ? 100 : 1) : 0;
   }
 
-  // Target for an arbitrary [fromISO, toISO] date range (any length — days, weeks, months). Each
-  // touched month contributes its target prorated to how many of its days fall in the range; rate
-  // metrics (isRatio) re-derive the rate from the day-weighted cost and denominator plans, so a window that
-  // spans two months blends them by days (inside one month it is just that month's rate). Shared by periodTargetInfo's "custom" preset and the
-  // trend chart's forecast bucket — same math, different callers.
+  function builtInPlanTarget(metricKey, months){
+    var sum = function(k){ return months.reduce(function(t, m){ return t + monthlyTargetFor(k, m.jy, m.jm) * m.frac; }, 0); };
+    if (metricKey === 'revenue') return sum('orders') * AOV_IRR;
+    if (metricKey === 'roas' || metricKey === 'roi'){
+      var cost = sum('cost'), rev = sum('orders') * AOV_IRR;
+      return cost && rev ? rev / cost * 100 - (metricKey === 'roi' ? 100 : 0) : 0;
+    }
+    if (PLAIN_PLAN_[metricKey]) return sum(metricKey);
+    var m = METRICS[metricKey];
+    if (!m || !m.den || m.paired || metricKey === 'cptmql') return 0;
+    var den = sum(denKey(metricKey)), num = sum(m.num);
+    return den && num ? num / den * (m.fmt === 'pct' ? 100 : 1) : 0;
+  }
+
   function targetForDateRange(metricKey, fromISO, toISO){
-    var isRatio = !!RATIO_DENOM[metricKey];
     var df = dateFromISO(fromISO), dt = dateFromISO(toISO);
     var jf = toJalaali(df.getUTCFullYear(), df.getUTCMonth()+1, df.getUTCDate());
     var jt = toJalaali(dt.getUTCFullYear(), dt.getUTCMonth()+1, dt.getUTCDate());
-    var costSum = 0, denSum = 0, fullSum = 0;
-    var cy = jf.jy, cm = jf.jm;
+    var months = [], cy = jf.jy, cm = jf.jm;
     while (cy < jt.jy || (cy === jt.jy && cm <= jt.jm)){
       var dim = daysInJalaliMonth(cy, cm);
       var startDay = (cy === jf.jy && cm === jf.jm) ? jf.jd : 1;
       var endDay = (cy === jt.jy && cm === jt.jm) ? jt.jd : dim;
-      var frac = (endDay-startDay+1)/dim;
-      if (isRatio){
-        costSum += monthlyTargetFor('cost', cy, cm) * frac;
-        denSum += monthlyTargetFor(RATIO_DENOM[metricKey], cy, cm) * frac;
-      } else {
-        fullSum += monthlyTargetFor(metricKey, cy, cm) * frac;
-      }
+      months.push({ jy:cy, jm:cm, frac:(endDay-startDay+1)/dim });
       cm++; if (cm > 12){ cm = 1; cy++; }
     }
-    return isRatio ? (denSum ? costSum/denSum : 0) : fullSum;
+    return planTarget(metricKey, months);
   }
 
   // Target for the CURRENT date filter: the plan for exactly the days in the selected window, summed across
@@ -769,9 +819,11 @@
     if (!refPlanned) return { ok:false, reason:'No plan for the past two weeks' };
     var refRows = RAW.rows.filter(function(row){
       var d = field(row,'date');
-      return d >= refFrom && d <= anchorISO && (!channelTypeFilter || field(row,'channelType') === channelTypeFilter) && smMatch(row);
+      return d >= refFrom && d <= anchorISO && inChannelFilter(row) && smMatch(row) && rowInTypeFilter(row);
     });
-    var pace = computeTotals(refRows)[metricKey] / refPlanned;
+    var actualRef = computeTotals(refRows)[metricKey];
+    if (actualRef === null) return { ok:false, reason:'No data in the past two weeks' };
+    var pace = actualRef / refPlanned;
     var planned = targetForDateRange(metricKey, nb.from, nb.to);
     if (!planned) return { ok:false, reason:'No plan for ' + nb.label };
     return { ok:true, bucket: nb, pace: pace, planned: planned, forecast: planned * pace };
@@ -885,13 +937,28 @@
     smEls.input.value = smLabel(); smEls.clear.hidden = !smFilter;
   }
 
+  // "Messengers": chosen by the SOURCE, any spelling or case (bale / Bale ADS / Eitta / Roubika / Sooroush ...).
+  // It cuts across Channel Type, so it has no plan of its own.
+  var MESSENGERS_FILTER = '__messengers';
+  var MESSENGER_PATTERNS_ = [/^tele?gram/, /^tg$/, /^bale/, /^ei?tt?aa?$/, /^ita$/, /^r[ou]+bi[kc]a/, /^what'?s?a?pp?/, /^whatsap/, /^watsapp?/, /^so+r[ou]+sh/, /^insta/, /^ig$/, /^(تلگرام|بله|ایتا|روبیکا|واتس|سروش|اینستا)/];
+  function isMessenger(source){
+    return String(source || '').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').split(/[\s_\-\/.|]+/).some(function(word){
+      return MESSENGER_PATTERNS_.some(function(p){ return p.test(word); });
+    });
+  }
+  function inChannelFilter(row){
+    if (!channelTypeFilter) return true;
+    if (channelTypeFilter === MESSENGERS_FILTER) return isMessenger(field(row,'source'));
+    return field(row,'channelType') === channelTypeFilter;
+  }
+
   function filteredRows(){
     var range = dateRangeFor(dateFilter);
     if (!range || !RAW) return [];
     return RAW.rows.filter(function(row){
       var d = field(row,'date');
       if (d < range.from || d > range.to) return false;
-      if (channelTypeFilter && field(row,'channelType') !== channelTypeFilter) return false;
+      if (!inChannelFilter(row)) return false;
       if (!smMatch(row)) return false;
       if (!rowInTypeFilter(row)) return false;
       return true;
@@ -981,7 +1048,7 @@
       RAW.rows.forEach(function(row){ var v = field(row,'channelType'); if (v) types[v] = true; });
       return Object.keys(types).sort();
     })();
-    els.channelTypeSelect.innerHTML = '<option value="">Channel Type: All</option>';
+    els.channelTypeSelect.innerHTML = '<option value="">Channel Type: All</option><option value="'+MESSENGERS_FILTER+'">Messengers</option>';
     list.forEach(function(t){
       var o = document.createElement('option'); o.value = t; o.textContent = t;
       els.channelTypeSelect.appendChild(o);
@@ -989,96 +1056,199 @@
     els.channelTypeSelect.value = current;
 
     if (!els.trendMetricSelect.options.length){
-      ['leads','inzone','mqlDirect','mql','orders','cost','upsell','sessions','impressions','clicks','cpl','cpo','cpmql','cptmql'].forEach(function(m){
-        var o = document.createElement('option'); o.value = m; o.textContent = METRIC_LABELS[m];
-        els.trendMetricSelect.appendChild(o);
+      TILE_GROUPS.forEach(function(group){
+        var og = document.createElement('optgroup'); og.label = group.title;
+        group.keys.forEach(function(m){
+          if (PART_KEYS[m]) return;
+          var o = document.createElement('option'); o.value = m; o.textContent = METRICS[m].label; og.appendChild(o);
+        });
+        els.trendMetricSelect.appendChild(og);
       });
       els.trendMetricSelect.value = trendMetric;
     }
   }
 
+  // ---------- Metrics ----------
+  // One registry drives the tiles, the trend chart, every table and the Excel export.
+  //  num/den  = a rate (num / den). paired = only rows that have BOTH numbers are counted, because an empty cell
+  //             arrives as 0 and would otherwise drag a rate down (or push a cost-per up).
+  var AOV_IRR = 0;   // Homelab average order value in IRR. 0 = not provided yet, so Revenue / ROI / ROAS stay empty.
+  var METRICS = {
+    cost:        { label:'Cost (IRR)', lower:true },
+    revenue:     { label:'Revenue (IRR)' },
+    roi:         { label:'ROI %', fmt:'pct' },
+    roas:        { label:'ROAS %', fmt:'pct' },
+    send:        { label:'Total Send (impr. + SMS)' },
+    impressions: { label:'Impressions' },
+    sms:         { label:'SMS Sent' },
+    clicks:      { label:'Clicks' },
+    sessions:    { label:'Sessions' },
+    leads:       { label:'Leads' },
+    inzone:      { label:'Inzone' },
+    mqlDirect:   { label:'Direct MQL' },
+    mqlIndirect: { label:'Indirect MQL' },
+    mqlComm:     { label:'Communication MQL' },
+    mqlSynergy:  { label:'Synergy MQL' },
+    mql:         { label:'Total MQL' },
+    mqlCol:      { label:'Direct MQL' },
+    commMqlPremium:      { label:'Premium MQL' },
+    commMqlFree:         { label:'Non-insurance MQL' },
+    commMqlPrescription: { label:'Prescription MQL' },
+    orders:      { label:'Orders' },
+    upsell:      { label:'Upsell' },
+    ctr:         { label:'CTR %', fmt:'pct', num:'clicks', den:'send', paired:true },
+    stc:         { label:'STC %', fmt:'pct', num:'sessions', den:'clicks', paired:true },
+    lts:         { label:'LTS %', fmt:'pct', num:'leads', den:'sessions', paired:true },
+    crLeadInzone:{ label:'Lead → Inzone %', fmt:'pct', num:'inzone', den:'leads' },
+    crInzoneMql: { label:'Inzone → MQL %', fmt:'pct', num:'mql', den:'inzone' },
+    qs:          { label:'QS % (Lead → MQL)', fmt:'pct', num:'mql', den:'leads' },
+    crMqlOrder:  { label:'MQL → Order %', fmt:'pct', num:'orders', den:'mql' },
+    cpm:         { label:'CPM', num:'cost', den:'send', scale:1000, paired:true, lower:true },
+    cpc:         { label:'CPC', num:'cost', den:'clicks', paired:true, lower:true },
+    cps:         { label:'CPS (per session)', num:'cost', den:'sessions', paired:true, lower:true },
+    cpl:         { label:'CPL', num:'cost', den:'leads', lower:true },
+    cpmql:       { label:'CPMQL', num:'cost', den:'mqlDirect', lower:true },
+    cptmql:      { label:'Cost per Total MQL', num:'cost', den:'mql', lower:true },
+    cpo:         { label:'CPO', num:'cost', den:'orders', lower:true }
+  };
+  var TILE_GROUPS = [
+    { title:'Money', keys:['cost','revenue','roi','roas'] },
+    { title:'Funnel volume', keys:['send','clicks','sessions','leads','inzone','mqlDirect','mqlIndirect','mqlComm','mqlSynergy','mql','commMqlPremium','commMqlFree','commMqlPrescription','orders','upsell'] },
+    { title:'Conversion, step to step', keys:['ctr','stc','lts','crLeadInzone','crInzoneMql','qs','crMqlOrder'] },
+    { title:'Cost per step', keys:['cpm','cpc','cps','cpl','cpmql','cptmql','cpo'] }
+  ];
+  // Shown only when they hold something (they are parts of Total MQL, or exist in one view only).
+  var FORECAST_METRICS = ['leads','inzone','mqlDirect','orders','cost','upsell','cpl','cpmql','cpo']; // the ones that can have a plan
+  var PART_KEYS = { mqlIndirect:1, mqlComm:1, mqlSynergy:1, commMqlPremium:1, commMqlFree:1, commMqlPrescription:1 };
+  var BASE_SUMS = ['cost','impressions','sms','clicks','sessions','leads','inzone','mql','mqlDirect','orders','upsell'];
+  var SPLIT_SUMS = ['mqlIndirect','mqlComm','mqlSynergy','commMqlPremium','commMqlFree','commMqlPrescription'];
+  var PAIRED_KEYS = Object.keys(METRICS).filter(function(k){ return METRICS[k].paired; });
+
   function fmtNum(n){ return Math.round(n).toLocaleString('en-US'); }
   function fmtRatio(n){ return isFinite(n) && n > 0 ? fmtNum(n) : '—'; }
+  function fmtPctValue(n){ return n.toFixed(Math.abs(n) < 1 ? 2 : 1) + '%'; }
+  function fmtMetric(key, v){
+    if (v === null || v === undefined || !isFinite(v)) return '—';
+    return METRICS[key].fmt === 'pct' ? fmtPctValue(v) : fmtNum(v);
+  }
+  // The MQL the CPMQL plan is set on: Direct MQL, except in the views that have no direct/indirect split.
+  function denKey(metricKey){ return metricKey === 'cpmql' && isLumpType(typeFilter) ? 'mql' : METRICS[metricKey].den; }
 
-  function computeTotals(rows){
-    var t = { cost:0, impressions:0, clicks:0, sessions:0, sms:0 };
-    TYPED_METRICS.forEach(function(m){ t[m] = 0; });
-    rows.forEach(function(row){
-      t.impressions += field(row,'impressions')||0;
-      t.clicks += field(row,'clicks')||0;
-      t.sessions += field(row,'sessions')||0;
-      t.sms += field(row,'sms')||0;
-      TYPED_METRICS.forEach(function(m){ t[m] += metricValue(row,m); });
-    });
-    // Communication has no direct/indirect, but its MQL still carries a type: break it down for the 3 cards
-    t.commMqlPremium = 0; t.commMqlFree = 0; t.commMqlPrescription = 0;
+  function newAgg(){
+    var a = {};
+    BASE_SUMS.concat(SPLIT_SUMS).forEach(function(k){ a[k] = 0; });
+    PAIRED_KEYS.forEach(function(k){ a['n_'+k] = 0; a['d_'+k] = 0; });
+    return a;
+  }
+  function addRow(a, row){
+    var v = {};
+    BASE_SUMS.forEach(function(k){ v[k] = metricValue(row,k); a[k] += v[k]; });
+    var split = computeMqlSplit([row]);
+    a.mqlIndirect += split.indirect; a.mqlComm += split.comm; a.mqlSynergy += split.synergy;
     if (isLumpType(typeFilter)){
-      rows.forEach(function(row){
-        t.commMqlPremium += field(row,'mqlPremium') || 0;
-        t.commMqlFree += field(row,'mqlFree') || 0;
-        t.commMqlPrescription += field(row,'mqlPrescription') || 0;
-      });
+      a.commMqlPremium += field(row,'mqlPremium') || 0;
+      a.commMqlFree += field(row,'mqlFree') || 0;
+      a.commMqlPrescription += field(row,'mqlPrescription') || 0;
     }
-    var split = computeMqlSplit(rows);
-    t.mqlDirect = split.direct; t.mqlIndirect = split.indirect; t.mqlComm = split.comm; t.mqlSynergy = split.synergy;
-    if (!typeFilter || isLumpType(typeFilter)) t.mql = split.total; // the parts always add up to the total
-    t.cpl = t.leads ? t.cost/t.leads : 0;
-    t.cpo = t.orders ? t.cost/t.orders : 0;
-    var cpmqlDen = isLumpType(typeFilter) ? t.mql : t.mqlDirect;
-    t.cpmql = cpmqlDen ? t.cost/cpmqlDen : 0;
-    t.cptmql = t.mql ? t.cost/t.mql : 0;   // Cost per TOTAL MQL (direct + indirect + communication)
+    v.send = v.impressions + v.sms;
+    PAIRED_KEYS.forEach(function(k){
+      var m = METRICS[k];
+      if (v[m.num] > 0 && v[m.den] > 0){ a['n_'+k] += v[m.num]; a['d_'+k] += v[m.den]; }
+    });
+  }
+  // Turns the sums into every metric. null = cannot be calculated (no data), shown as a dash.
+  function finalize(a){
+    var t = {};
+    BASE_SUMS.concat(SPLIT_SUMS).forEach(function(k){ t[k] = a[k]; });
+    // the parts always add up to the total
+    if (!typeFilter || isLumpType(typeFilter)) t.mql = a.mqlDirect + a.mqlIndirect + a.mqlComm + a.mqlSynergy;
+    t.mqlCol = isLumpType(typeFilter) ? t.mql : t.mqlDirect;
+    t.send = a.impressions + a.sms;
+    // these columns are only partly filled and never hold a typed 0, so a 0 sum means "not entered"
+    ['impressions','sms','send','clicks','sessions','cost'].forEach(function(k){ if (!t[k]) t[k] = null; });
+    t.revenue = AOV_IRR > 0 ? t.orders * AOV_IRR * REVENUE_SHARE : null;
+    Object.keys(METRICS).forEach(function(k){
+      var m = METRICS[k];
+      if (!m.den) return;
+      var n = m.paired ? a['n_'+k] : t[m.num], d = m.paired ? a['d_'+k] : t[denKey(k)];
+      var scale = m.scale || (m.fmt === 'pct' ? 100 : 1);
+      // a cost-per with no cost behind it is "no data", not "free"
+      t[k] = (d > 0 && n !== null && !(m.num === 'cost' && !n)) ? n / d * scale : null;
+    });
+    t.roas = t.cost > 0 && t.revenue > 0 ? t.revenue / t.cost * 100 : null;
+    t.roi = t.roas === null ? null : t.roas - 100;
     return t;
   }
+  function computeTotals(rows){
+    var a = newAgg();
+    rows.forEach(function(row){ addRow(a, row); });
+    return finalize(a);
+  }
 
-  var TARGETABLE_METRICS = { cost:1, impressions:1, clicks:1, sessions:1, leads:1, inzone:1, mqlDirect:1, orders:1, upsell:1, sms:1, cpl:1, cpo:1, cpmql:1 };
-
-  // Direct / Indirect / Communication MQL are not plain metrics: they have no plan of their own (the MQL
-  // plan applies to Total MQL). In the Communication view there is no direct/indirect, just "MQL".
-  var MQL_PART_LABELS = { mqlDirect:'Direct MQL', mqlIndirect:'Indirect MQL', mqlComm:'Communication MQL', mqlSynergy:'Synergy MQL',
-    commMqlPremium:'Premium MQL', commMqlFree:'Non-insurance MQL', commMqlPrescription:'Prescription MQL' };
+  // ---------- Tiles ----------
   function tileLabel(k){
-    if (MQL_PART_LABELS[k]) return MQL_PART_LABELS[k];
-    if (k === 'mql' && !isLumpType(typeFilter)) return 'Total MQL';
-    return METRIC_LABELS[k];
+    if (k === 'mql' && isLumpType(typeFilter)) return 'MQL';
+    return METRICS[k].label;
+  }
+  function missingReason(key, t){
+    var m = METRICS[key];
+    var names = { send:'Impressions / SMS Sent', clicks:'Clicks', sessions:'Sessions', cost:'Cost', orders:'Orders', leads:'Leads', mql:'MQL', mqlDirect:'Direct MQL', inzone:'Inzone' };
+    if (key === 'revenue' || key === 'roi' || key === 'roas'){
+      if (!(AOV_IRR > 0)) return 'Average order value not set';
+      return 'No ' + (t.cost ? 'Orders' : 'Cost') + ' in this range';
+    }
+    if (!m.den) return 'Column not filled in this range';
+    var gaps = [m.num, denKey(key)].filter(function(k){ return !t[k]; }).map(function(k){ return names[k]; });
+    return gaps.length ? 'No ' + gaps.join(' or ') + ' data' : 'No row has both numbers';
   }
 
   function renderTiles(rows){
     var t = computeTotals(rows);
-    var order = ['cost','impressions','clicks','sessions','leads','inzone','mqlDirect','mqlIndirect','mqlComm','mqlSynergy','mql','commMqlPremium','commMqlFree','commMqlPrescription','orders','upsell','sms','cpl','cpo','cpmql','cptmql'];
     els.tiles.innerHTML = '';
-    order.forEach(function(k){
-      var actual = t[k];
-      var isCommType = (k === 'commMqlPremium' || k === 'commMqlFree' || k === 'commMqlPrescription');
-      if (isCommType && !isLumpType(typeFilter)) return; // only the Communication / Synergy views have these three cards
-      if (!actual && !isCommType && k !== 'orders' && k !== 'impressions' && k !== 'clicks') return; // hide tiles with no data for the current filter — except Orders, Impressions and Clicks, which are always shown
-      if ((k === 'mqlComm' || k === 'mqlSynergy') && typeFilter) return; // Communication and Synergy have their own views; the type views exclude them
-      var isDerived = (k==='cpl'||k==='cpo'||k==='cpmql'||k==='cptmql');
-      var tile = document.createElement('div');
-      tile.className = 'tile' + (isDerived ? ' derived' : '');
-      var html = '<div class="label">'+tileLabel(k)+'</div>'+
-        '<div class="value tabular"></div>';
-
-      var info = TARGETABLE_METRICS[k] ? periodTargetInfo(k) : null;
-      if (info && info.target > 0){
-        var attain = actual / info.target;
-        var variance = attain - 1;
-        html += '<div class="target-line">'+(k==='cost'?'Budget':'Target')+' '+fmtNum(info.target)+'</div>';
-        html += '<div class="stat-chips">' + statChip('Attain', attain, LOWER_BETTER[k]);
-        html += '<span class="stat-chip neutral">Var '+(variance>=0?'+':'')+Math.round(variance*100)+'%</span></div>';
-      } else {
-        html += '<div class="target-line">' + (k === 'mql' && !isLumpType(typeFilter) ? 'Plan is on Direct MQL' : 'No target set') + '</div>';
-      }
-      tile.innerHTML = html;
-      els.tiles.appendChild(tile);
-      animateValue(tile.querySelector('.value'), actual, isDerived ? fmtRatio : fmtNum);
+    TILE_GROUPS.forEach(function(group){
+      var h = document.createElement('div');
+      h.className = 'tile-group-title'; h.textContent = group.title;
+      els.tiles.appendChild(h);
+      group.keys.forEach(function(k){
+        var actual = t[k], m = METRICS[k];
+        if (k.indexOf('commMql') === 0 && !isLumpType(typeFilter)) return;
+        if ((k === 'mqlDirect' || k === 'mqlIndirect') && isLumpType(typeFilter)) return;
+        if ((k === 'mqlComm' || k === 'mqlSynergy') && typeFilter) return;
+        if (PART_KEYS[k] && !actual && k.indexOf('commMql') !== 0) return;
+        var missing = actual === null;
+        var tile = document.createElement('div');
+        tile.className = 'tile' + (m.den || m.fmt === 'pct' ? ' derived' : '') + (missing ? ' missing' : '');
+        var html = '<div class="label">'+tileLabel(k)+(k === 'revenue' ? ' · orders × AOV' : '')+'</div><div class="value tabular"></div>';
+        var info = periodTargetInfo(k);
+        var target = info ? info.target : null;
+        var word = k === 'cost' ? 'Budget ' : 'Target ';
+        if (missing){
+          html += '<div class="target-line">' + escapeHtml(missingReason(k, t)) + '</div>';
+          if (target) html += '<div class="target-line">' + word + fmtMetric(k, target) + '</div>';
+        } else if (target !== null && target !== 0){
+          html += '<div class="target-line">'+ word + fmtMetric(k, target) + '</div><div class="stat-chips">';
+          if (m.fmt === 'pct'){
+            var diff = actual - target;
+            html += '<span class="stat-chip '+(diff >= 0 ? 'good' : 'bad')+'">'+(diff>=0?'+':'')+diff.toFixed(1)+' pt</span></div>';
+          } else {
+            var attain = actual / target, variance = attain - 1;
+            html += statChip('Attain', attain, m.lower) + '<span class="stat-chip neutral">Var '+(variance>=0?'+':'')+Math.round(variance*100)+'%</span></div>';
+          }
+        } else {
+          html += '<div class="target-line">' + (k === 'mql' && !isLumpType(typeFilter) ? 'Plan is on Direct MQL' : 'No target set') + '</div>';
+        }
+        tile.innerHTML = html;
+        els.tiles.appendChild(tile);
+        var valueEl = tile.querySelector('.value');
+        if (missing) valueEl.textContent = '—';
+        else animateValue(valueEl, actual, function(v){ return fmtMetric(k, v); });
+      });
     });
     animateTileEntrance(els.tiles);
   }
 
-  // Buckets a date into a daily/weekly/monthly/yearly key+label. Weekly reuses the same Jalali
-  // week convention used everywhere else in this system (weeks 1-4 = days 1-7/8-14/15-21/22-28,
-  // week 5 = the tail of the month) — weeks never span a month boundary, which keeps target
-  // proration simple (each bucket belongs to exactly one month's target).
+  // ---------- Date buckets ----------
+  // Weekly uses the Jalali week convention of the sheets: days 1-7 / 8-14 / 15-21 / 22-28, week 5 = the rest.
   function bucketDate(iso, granularity){
     var d = dateFromISO(iso);
     var j = toJalaali(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate());
@@ -1090,80 +1260,59 @@
     if (granularity === 'yearly') return { type:'yearly', key: String(j.jy), label: String(j.jy), jy:j.jy };
     return { type:'daily', key: iso, label: jalaaliLabel(iso), jy:j.jy, jm:j.jm, jd:j.jd };
   }
-
-  // Per-bucket target: daily/weekly get the month's target prorated to that bucket's day-count
-  // (ratio metrics never prorate — same convention as periodTargetInfo); monthly gets the full
-  // month target as-is; yearly sums (or, for ratios, re-derives from summed cost/denominator)
-  // across all 12 months.
-  function bucketTargetFor(bucket, metricKey, isRatio){
-    if (bucket.type === 'yearly'){
-      if (isRatio){
-        var cs=0, ds=0;
-        for (var m=1;m<=12;m++){ cs+=monthlyTargetFor('cost',bucket.jy,m); ds+=monthlyTargetFor(RATIO_DENOM[metricKey],bucket.jy,m); }
-        return ds ? cs/ds : 0;
-      }
-      var s=0; for (var m2=1;m2<=12;m2++) s+=monthlyTargetFor(metricKey,bucket.jy,m2);
-      return s;
+  // Every bucket of the selected range, in order, each with its own sums.
+  function makeBuckets(range, granularity){
+    var buckets = {}, order = [], cur = range.from;
+    while (cur <= range.to){
+      var b = bucketDate(cur, granularity);
+      if (!buckets[b.key]){ b.agg = newAgg(); buckets[b.key] = b; order.push(b.key); }
+      cur = isoAddDays(cur,1);
     }
-    if (bucket.type === 'monthly'){
-      return isRatio ? monthlyRatioTarget(metricKey, bucket.jy, bucket.jm) : monthlyTargetFor(metricKey, bucket.jy, bucket.jm);
-    }
-    if (isRatio) return monthlyRatioTarget(metricKey, bucket.jy, bucket.jm);
-    var dim = daysInJalaliMonth(bucket.jy, bucket.jm);
-    var daysInBucket = bucket.type === 'weekly' ? (bucket.week === 5 ? (dim-28) : 7) : 1;
-    return monthlyTargetFor(metricKey, bucket.jy, bucket.jm) * daysInBucket / dim;
+    return { map: buckets, list: order.map(function(k){ return buckets[k]; }) };
   }
+
+  // A bucket's plan: the months it covers, prorated by days (rates keep the month's rate).
+  function bucketTargetFor(bucket, metricKey){
+    if (bucket.type === 'yearly'){
+      var months = [];
+      for (var m=1;m<=12;m++) months.push({ jy:bucket.jy, jm:m, frac:1 });
+      return planTarget(metricKey, months);
+    }
+    var dim = daysInJalaliMonth(bucket.jy, bucket.jm);
+    var days = bucket.type === 'monthly' ? dim : (bucket.type === 'weekly' ? (bucket.week === 5 ? dim-28 : 7) : 1);
+    return planTarget(metricKey, [{ jy:bucket.jy, jm:bucket.jm, frac: days/dim }]);
+  }
+
+  function cssVar(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 
   function renderTrend(rows){
     var range = dateRangeFor(dateFilter);
     if (!range) return;
-    var isRatioMetric = trendMetric==='cpl'||trendMetric==='cpo'||trendMetric==='cpmql'||trendMetric==='cptmql';
-    var buckets = {}, order = [];
-    var cur = range.from;
-    while (cur <= range.to){
-      var b0 = bucketDate(cur, trendGranularity);
-      if (!buckets[b0.key]){ buckets[b0.key] = { label:b0.label, jy:b0.jy, jm:b0.jm, jd:b0.jd, week:b0.week, type:b0.type, value:0, cost:0, count:0 }; order.push(b0.key); }
-      cur = isoAddDays(cur,1);
-    }
+    var key = trendMetric;
+    var bk = makeBuckets(range, trendGranularity);
     rows.forEach(function(row){
-      var d = field(row,'date');
-      var b = bucketDate(d, trendGranularity);
-      var bucket = buckets[b.key];
-      if (!bucket) return; // outside the selected range
-      if (isRatioMetric){
-        bucket.cost += metricValue(row,'cost');
-        var denom = trendMetric==='cpl' ? 'leads' : (trendMetric==='cpo' ? 'orders' : (trendMetric==='cptmql' ? 'mql' : cpmqlDenomKey()));
-        bucket.count += metricValue(row,denom);
-      } else if (['impressions','clicks','sessions'].indexOf(trendMetric) !== -1){
-        bucket.value += field(row,trendMetric)||0;
-      } else {
-        bucket.value += metricValue(row,trendMetric);
-      }
+      var b = bk.map[bucketDate(field(row,'date'), trendGranularity).key];
+      if (b) addRow(b.agg, row);
     });
     var labels = [], values = [], targetValues = [];
-    var isTargetable = !!TARGETABLE_METRICS[trendMetric];
-    order.forEach(function(key){
-      var b = buckets[key];
+    bk.list.forEach(function(b){
       labels.push(b.label);
-      values.push(isRatioMetric ? (b.count ? Math.round(b.cost/b.count) : 0) : b.value);
-      if (isTargetable) targetValues.push(bucketTargetFor(b, trendMetric, isRatioMetric));
+      var v = finalize(b.agg)[key];
+      values.push(v === null ? null : Math.round(v*100)/100);
+      var tg = bucketTargetFor(b, key);
+      targetValues.push(tg ? tg : null);
     });
-    // Forecast (checkbox, top right of the chart): ONE extra bucket after the real ones — the next week. Actual/Target stay null there (Chart.js breaks the line on
-    // null) and a separate "Forecast" dataset holds the single point. The checkbox is only available for
-    // metrics that have a plan, on the Weekly chart; when it's on but there's nothing to forecast from (no
-    // plan entered), the reason is shown next to it instead of silently drawing nothing.
     var forecastValues = null;
-    var canForecast = !!TARGETABLE_METRICS[trendMetric] && !!FORECAST_GRANULARITIES_[trendGranularity];
+    var canForecast = FORECAST_METRICS.indexOf(key) !== -1 && !!FORECAST_GRANULARITIES_[trendGranularity];
     els.forecastToggle.disabled = !canForecast;
     els.forecastToggleLabel.classList.toggle('disabled', !canForecast);
     els.forecastToggleLabel.title = canForecast ? '' : 'Forecast is available on the Weekly chart, for metrics that have a plan (target)';
     els.forecastHint.textContent = '';
     if (forecastOn && canForecast){
-      var fc = computeForecast(trendMetric);
+      var fc = computeForecast(key);
       if (fc.ok){
         labels.push(fc.bucket.label);
-        values.push(null);
-        targetValues.push(null);
+        values.push(null); targetValues.push(null);
         forecastValues = labels.map(function(){ return null; });
         forecastValues[forecastValues.length-1] = fc.forecast;
         els.forecastHint.textContent = 'Pace over the past 2 weeks: ' + Math.round(fc.pace*100) + '%';
@@ -1172,23 +1321,16 @@
       }
     }
     var ctx = document.getElementById('trend-chart');
-    var textColor = getComputedStyle(document.body).getPropertyValue('--text-dim').trim();
-    var labelColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
-    var gridColor = getComputedStyle(document.body).getPropertyValue('--border').trim();
-    var accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
-    var faint = getComputedStyle(document.body).getPropertyValue('--text-faint').trim();
-    var warn = getComputedStyle(document.body).getPropertyValue('--warn').trim();
-    var fmtLabel = isRatioMetric ? fmtRatio : fmtNum;
-    // A 1-2 point range (e.g. "Last day with data") renders as a near-invisible dot at the default
-    // radius — size points up so a sparse range is still clearly visible, not just technically present.
-    // Markers fade out only past a genuinely dense range (60+ points, e.g. daily-granularity QTD).
+    var textColor = cssVar('--text-dim'), labelColor = cssVar('--text'), gridColor = cssVar('--border'),
+        accent = cssVar('--accent'), faint = cssVar('--text-faint'), warn = cssVar('--warn');
+    var fmtLabel = function(v){ return fmtMetric(key, v); };
     var pointRadius = labels.length<=2 ? 7 : (labels.length>60 ? 0 : 2);
-    var showLabels = labels.length <= 60; // just controls top padding headroom below
-    var hasTarget = targetValues.some(function(v){ return v!=null && v>0; });
+    var showLabels = labels.length <= 60;
+    var hasTarget = targetValues.some(function(v){ return v!=null; });
     var datasets = [{ label:'Actual', data: values, borderColor: accent, backgroundColor: accent+'33',
-      fill: true, tension: .3, pointRadius: pointRadius }];
+      fill: true, tension: .3, pointRadius: pointRadius, spanGaps: true }];
     if (hasTarget){
-      datasets.push({ label: trendMetric==='cost'?'Budget':'Target', data: targetValues,
+      datasets.push({ label: key==='cost'?'Budget':'Target', data: targetValues,
         borderColor: faint, borderDash:[5,4], borderWidth:1.5, pointRadius: labels.length<=2?5:0, fill:false, tension:0,
         datalabels:{ display:false } });
     }
@@ -1204,184 +1346,213 @@
       options: { responsive:true, maintainAspectRatio:false,
         layout:{ padding:{ top: showLabels ? 20 : 6 } },
         plugins:{ legend:{ display: hasTarget || !!forecastValues, position:'top', align:'end',
-            labels:{ color:textColor, boxWidth:14, boxHeight:2, padding:12,
-              font:{ family:"'Public Sans', sans-serif", size:10.5 } } },
-          datalabels:{ display: 'auto', color: labelColor, anchor:'end', align:'top', offset:6,
+            labels:{ color:textColor, boxWidth:14, boxHeight:2, padding:12, font:{ family:"'Public Sans', sans-serif", size:10.5 } } },
+          datalabels:{ display: showLabels ? 'auto' : false, color: labelColor, anchor:'end', align:'top', offset:6,
             font:{ family: "'IBM Plex Mono', monospace", size: 10, weight: '600' },
             formatter: function(v){ return v==null?'':fmtLabel(v); } } },
+        scales:{ x:{ ticks:{ color:textColor, maxRotation:0, autoSkip:true }, grid:{ display:false } },
+                 y:{ ticks:{ color:textColor }, grid:{ color:gridColor }, beginAtZero: key !== 'roi' } } }
+    });
+  }
+
+  // ---------- Grouped tables ----------
+  var DIM_LABEL = { channelType:'Channel Type', source:'Source', sourceMedium:'Source / Medium', campaign:'Campaign', landingPage:'Landing Page', copy:'Copy' };
+
+  function groupKey(row, dim){
+    if (dim === 'sourceMedium') return (field(row,'source')||'(not set)') + ' / ' + (field(row,'medium')||'(not set)');
+    return field(row, dim) || '(not set)';
+  }
+  // keyFn returns null to leave a row out.
+  function computeGroupStats(rows, keyFn){
+    var groups = {};
+    rows.forEach(function(row){
+      var key = keyFn(row);
+      if (key === null) return;
+      if (!groups[key]) groups[key] = newAgg();
+      addRow(groups[key], row);
+    });
+    return Object.keys(groups).map(function(k){ var g = finalize(groups[k]); g.name = k; return g; });
+  }
+  // Missing values always sort to the bottom.
+  function sortList(list, sort){
+    var mul = sort.dir === 'asc' ? 1 : -1;
+    return list.slice().sort(function(a,b){
+      if (sort.key === 'name'){
+        var an = a.name.toLowerCase(), bn = b.name.toLowerCase();
+        return mul * (an<bn?-1:(an>bn?1:0));
+      }
+      var x = a[sort.key], y = b[sort.key];
+      if (x === null && y === null) return b.leads - a.leads;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return x === y ? b.leads - a.leads : mul * (x - y);
+    });
+  }
+
+  var TABLES = {
+    breakdown: { id:'breakdown-table', nameLabel:'Group',
+      cols:['send','clicks','ctr','sessions','stc','leads','lts','inzone','crLeadInzone','mqlCol','crInzoneMql','qs','orders','crMqlOrder','upsell','cost','cpm','cpc','cps','cpl','cpmql','cpo','revenue','roi','roas'] },
+    landing: { id:'lp-table', nameLabel:'Landing Page', cols:['clicks','sessions','stc','lts','leads','mql','qs','cpmql','orders','cost','cpl','cpo'] },
+    copies:  { id:'cp-table', nameLabel:'Campaign · Copy', cols:['send','clicks','ctr','leads','mql','crMqlOrder','orders','cost','cpl'] }
+  };
+  var tableSort = { breakdown:{ key:'cpl', dir:'asc' }, landing:{ key:'cpl', dir:'asc' }, copies:{ key:'cpl', dir:'asc' } };
+  var tableRows = { breakdown:[], landing:[], copies:[] };   // what is on screen, for the Excel export
+
+  // Tables spell the cost columns out in full.
+  function colLabel(k){
+    var lump = isLumpType(typeFilter);
+    if (k === 'mqlCol') return lump ? 'MQL' : 'Direct MQL';
+    if (k === 'cpmql') return lump ? 'Cost per MQL' : 'Cost per Direct MQL';
+    if (k === 'cpl') return 'Cost per Lead';
+    if (k === 'cpo') return 'Cost per Order';
+    if (k === 'mql') return lump ? 'MQL' : 'Total MQL';
+    return METRICS[k].label;
+  }
+
+  function renderTable(kind, list, onRowClick, isSelected){
+    var spec = TABLES[kind], sort = tableSort[kind], table = document.getElementById(spec.id);
+    var sorted = sortList(list, sort);
+    tableRows[kind] = sorted;
+    var arrow = function(k){ return sort.key === k ? '<span class="sort-arrow">' + (sort.dir === 'asc' ? '▲' : '▼') + '</span>' : ''; };
+    var th = function(k, label, num){ return '<th class="'+(num?'num ':'')+'sortable'+(sort.key===k?' sort-active':'')+'" data-sort="'+k+'">'+label+arrow(k)+'</th>'; };
+    table.querySelector('thead').innerHTML = '<tr><th>#</th>' + th('name', spec.nameLabel, false) + spec.cols.map(function(k){ return th(k, colLabel(k), true); }).join('') + '</tr>';
+    var tbody = table.querySelector('tbody');
+    tbody.innerHTML = '';
+    sorted.forEach(function(g, i){
+      var tr = document.createElement('tr');
+      if (!g.leads) tr.className = 'zero';
+      if (onRowClick){ tr.className += ' clickable' + (isSelected(g.name) ? ' selected' : ''); tr.tabIndex = 0; }
+      tr.innerHTML = '<td class="rank">'+(i+1)+'</td><td class="name">'+escapeHtml(g.name)+'</td>' +
+        spec.cols.map(function(k){ return '<td class="num">'+fmtMetric(k, g[k])+'</td>'; }).join('');
+      if (onRowClick){
+        tr.addEventListener('click', function(){ onRowClick(g.name); });
+        tr.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ onRowClick(g.name); } });
+      }
+      tbody.appendChild(tr);
+    });
+    table.querySelectorAll('th.sortable').forEach(function(h){
+      h.addEventListener('click', function(){
+        var k = h.dataset.sort;
+        if (sort.key === k) sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
+        else tableSort[kind] = { key:k, dir: (k === 'name' || (METRICS[k] && METRICS[k].lower)) ? 'asc' : 'desc' };
+        renderActiveTab();
+      });
+    });
+  }
+
+  function renderBreakdown(rows){
+    renderTable('breakdown', computeGroupStats(rows, function(row){ return groupKey(row, breakdownDim); }));
+  }
+
+  // ---------- Excel export ----------
+  var XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  function withXlsx(done, fail){
+    if (window.XLSX) return done();
+    var s = document.createElement('script');
+    s.src = XLSX_URL; s.onload = done; s.onerror = fail;
+    document.head.appendChild(s);
+  }
+  function exportTable(kind, button){
+    var spec = TABLES[kind];
+    var title = kind === 'breakdown' ? DIM_LABEL[breakdownDim] : spec.nameLabel;
+    var head = [kind === 'breakdown' ? title : spec.nameLabel].concat(spec.cols.map(colLabel));
+    var data = tableRows[kind].map(function(g){
+      return [g.name].concat(spec.cols.map(function(k){ return g[k] === null || !isFinite(g[k]) ? '' : Math.round(g[k]*100)/100; }));
+    });
+    var range = dateRangeFor(dateFilter);
+    var period = range ? jalaaliLabel(range.from) + ' - ' + jalaaliLabel(range.to) : '';
+    var file = 'homelab-' + kind + (range ? '-' + range.from + '_' + range.to : '') + '.xlsx';
+    var old = button.textContent; button.textContent = 'Preparing…'; button.disabled = true;
+    var reset = function(text){ button.textContent = text || old; button.disabled = false; };
+    withXlsx(function(){
+      var ws = XLSX.utils.aoa_to_sheet([head].concat(data));
+      ws['!cols'] = head.map(function(h, i){ return { wch: i === 0 ? 44 : Math.max(12, h.length + 2) }; });
+      var info = XLSX.utils.aoa_to_sheet([['Period', period], ['Channel filter', els.channelTypeSelect.options[els.channelTypeSelect.selectedIndex].text],
+        ['Source / Medium filter', smLabel() || 'All'], ['Type', els.typeSelect.options[els.typeSelect.selectedIndex].text], ['Note', 'Percent columns are in percent. Empty = no data.']]);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data');
+      XLSX.utils.book_append_sheet(wb, info, 'Filters');
+      XLSX.writeFile(wb, file);
+      reset();
+    }, function(){ reset('Export failed — check connection'); });
+  }
+
+  // ---------- Landing Pages and Copies: table + trend ----------
+  var SERIES = {
+    landing: { metrics:['clicks','sessions','stc','lts','leads'], metric:'leads', gran:'daily', picked:null, chart:'lp',
+      keyFn:function(row){ return field(row,'landingPage') || null; } },
+    copies:  { metrics:['send','clicks','ctr','leads'], metric:'send', gran:'daily', picked:null, chart:'cp',
+      keyFn:function(row){ var c = field(row,'copy'); return c ? (field(row,'campaign') || '(not set)') + ' · ' + c : null; } }
+  };
+  var SERIES_COLORS = ['#a78bfa','#38bdf8','#34d399','#fbbf24','#f472b6'];
+
+  function shortName(s){ var t = s.replace(/^https?:\/\//,''); return t.length > 34 ? t.slice(0,33) + '…' : t; }
+
+  // Up to five lines: the five biggest for the chosen metric, or only the row the user clicked.
+  function renderSeries(kind, rows, list){
+    var cfg = SERIES[kind], range = dateRangeFor(dateFilter);
+    if (!range) return;
+    var names = list.map(function(g){ return g.name; });
+    if (cfg.picked && names.indexOf(cfg.picked) === -1) cfg.picked = null;
+    var volumeKey = METRICS[cfg.metric].den || cfg.metric;
+    var top = cfg.picked ? [cfg.picked] : list.filter(function(g){ return g[cfg.metric] !== null && g[volumeKey] > 0; })
+      .sort(function(a,b){ return b[volumeKey] - a[volumeKey]; }).slice(0,5).map(function(g){ return g.name; });
+    var sets = {};
+    top.forEach(function(n){ sets[n] = makeBuckets(range, cfg.gran); });
+    var labels = makeBuckets(range, cfg.gran).list.map(function(b){ return b.label; });
+    rows.forEach(function(row){
+      var n = cfg.keyFn(row);
+      if (n === null || !sets[n]) return;
+      var b = sets[n].map[bucketDate(field(row,'date'), cfg.gran).key];
+      if (b) addRow(b.agg, row);
+    });
+    var datasets = top.map(function(n, i){
+      return { label: shortName(n), borderColor: SERIES_COLORS[i], backgroundColor: SERIES_COLORS[i], borderWidth:2, tension:.3,
+        pointRadius: labels.length <= 2 ? 6 : (labels.length > 40 ? 0 : 2), spanGaps:true,
+        data: sets[n].list.map(function(b){ var v = finalize(b.agg)[cfg.metric]; return v === null ? null : Math.round(v*100)/100; }) };
+    });
+    var has = datasets.some(function(d){ return d.data.some(function(v){ return v !== null && v !== 0; }); });
+    var note = document.getElementById(cfg.chart + '-empty');
+    note.hidden = has;
+    note.textContent = 'No ' + METRICS[cfg.metric].label + ' data for these ' + (kind === 'landing' ? 'landing pages' : 'copies') + ' in this range.';
+    if (charts[cfg.chart]) charts[cfg.chart].destroy();
+    var textColor = cssVar('--text-dim'), gridColor = cssVar('--border');
+    charts[cfg.chart] = new Chart(document.getElementById(cfg.chart + '-chart'), {
+      type:'line', data:{ labels: labels, datasets: has ? datasets : [] },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:true, position:'bottom', labels:{ color:textColor, boxWidth:10, boxHeight:10, font:{ size:10.5 } } },
+          datalabels:{ display:false },
+          tooltip:{ callbacks:{ label:function(c){ return c.dataset.label + ': ' + fmtMetric(cfg.metric, c.parsed.y); } } } },
         scales:{ x:{ ticks:{ color:textColor, maxRotation:0, autoSkip:true }, grid:{ display:false } },
                  y:{ ticks:{ color:textColor }, grid:{ color:gridColor }, beginAtZero:true } } }
     });
   }
 
-  var DIM_LABEL = { channelType:'Channel Type', source:'Source', sourceMedium:'Source / Medium', campaign:'Campaign', landingPage:'Landing Page', copy:'Copy' };
-
-  function groupKey(row, dim){
-    if (dim === 'sourceMedium'){
-      var s = field(row,'source')||'(not set)', m = field(row,'medium')||'(not set)';
-      return s+' / '+m;
-    }
-    var v = field(row, dim);
-    return v || '(not set)';
+  function pickSeries(kind, name){
+    SERIES[kind].picked = SERIES[kind].picked === name ? null : name;
+    renderActiveTab();
   }
-
-  // Generic group aggregator: keyFn returns null to exclude a row from grouping entirely.
-  function computeGroupStats(rows, keyFn, opts){
-    opts = opts || {};
-    var groups = {};
-    rows.forEach(function(row){
-      var key = keyFn(row);
-      if (key === null) return;
-      if (!groups[key]) groups[key] = { sessions:0, impressions:0, clicks:0, leads:0, mql:0, mqlDirect:0, orders:0, cost:0 };
-      var g = groups[key];
-      if (opts.sessions) g.sessions += field(row,'sessions')||0;
-      g.impressions += metricValue(row,'impressions');
-      g.clicks += metricValue(row,'clicks');
-      g.leads += metricValue(row,'leads');
-      g.mql += metricValue(row,'mql');
-      g.mqlDirect += metricValue(row,'mqlDirect');
-      g.orders += metricValue(row,'orders');
-      g.cost += metricValue(row,'cost');
-    });
-    var list = Object.keys(groups).map(function(k){
-      var g = groups[k];
-      g.name = k;
-      g.cpl = g.leads ? g.cost/g.leads : 0;
-      g.mqlCol = isLumpType(typeFilter) ? g.mql : g.mqlDirect;   // Breakdown table: Direct MQL (Communication has no direct/indirect split)
-      var cpmqlDen = isLumpType(typeFilter) ? g.mql : g.mqlDirect;
-      g.cpmql = cpmqlDen ? g.cost/cpmqlDen : 0;
-      g.cpo = g.orders ? g.cost/g.orders : 0;
-      g.sessLead = g.sessions ? g.leads/g.sessions : 0;
-      g.mqlOrder = g.mql ? g.orders/g.mql : 0;
-      return g;
-    });
-    list.sort(function(a,b){
-      if (!a.leads && !b.leads) return b.cost - a.cost;
-      if (!a.leads) return 1;
-      if (!b.leads) return -1;
-      return a.cpl - b.cpl;
-    });
-    return list;
-  }
-
-  function drawBarChart(canvasId, labels, values, chartKey){
-    var ctx = document.getElementById(canvasId);
-    var textColor = getComputedStyle(document.body).getPropertyValue('--text-dim').trim();
-    var gridColor = getComputedStyle(document.body).getPropertyValue('--border').trim();
-    var accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
-    if (charts[chartKey]) charts[chartKey].destroy();
-    charts[chartKey] = new Chart(ctx, {
-      type: 'bar',
-      data: { labels: labels, datasets: [{ data: values, backgroundColor: accent }] },
-      options: { indexAxis: 'y', responsive:true, maintainAspectRatio:false,
-        plugins:{ legend:{display:false} },
-        scales:{ x:{ ticks:{ color:textColor }, grid:{ color:gridColor }, beginAtZero:true },
-                 y:{ ticks:{ color:textColor, autoSkip:false }, grid:{ display:false } } } }
-    });
-  }
-
-  // Sorts a copy of the group list by breakdownSort.key/dir — 'name' compares case-insensitively,
-  // everything else numerically. Reused as-is regardless of which column was clicked.
-  function sortBreakdownList(list){
-    var key = breakdownSort.key, dir = breakdownSort.dir, mul = dir === 'asc' ? 1 : -1;
-    var sorted = list.slice();
-    sorted.sort(function(a,b){
-      if (key === 'name'){
-        var an = (a.name||'').toLowerCase(), bn = (b.name||'').toLowerCase();
-        return mul * (an<bn?-1:(an>bn?1:0));
-      }
-      return mul * (a[key] - b[key]);
-    });
-    return sorted;
-  }
-
-  function updateBreakdownHeaderIndicators(){
-    document.querySelectorAll('#breakdown-table th.sortable').forEach(function(th){
-      var active = th.dataset.sort === breakdownSort.key;
-      th.classList.toggle('sort-active', active);
-      var arrow = th.querySelector('.sort-arrow');
-      if (arrow) arrow.remove();
-      if (active){
-        var span = document.createElement('span');
-        span.className = 'sort-arrow';
-        span.textContent = breakdownSort.dir === 'asc' ? '▲' : '▼';
-        th.appendChild(span);
-      }
-    });
-  }
-
-  function renderBreakdown(rows){
-    var list = sortBreakdownList(computeGroupStats(rows, function(row){ return groupKey(row, breakdownDim); }));
-    var tbody = document.querySelector('#breakdown-table tbody');
-    tbody.innerHTML = '';
-    list.forEach(function(g, i){
-      var tr = document.createElement('tr');
-      if (!g.leads) tr.className = 'zero';
-      tr.innerHTML = '<td class="rank">'+(i+1)+'</td><td>'+escapeHtml(g.name)+'</td>'+
-        '<td class="num">'+fmtNum(g.impressions)+'</td><td class="num">'+fmtNum(g.clicks)+'</td>'+
-        '<td class="num">'+fmtNum(g.leads)+'</td><td class="num">'+fmtNum(g.mqlCol)+'</td>'+
-        '<td class="num">'+fmtNum(g.orders)+'</td><td class="num">'+fmtNum(g.cost)+'</td>'+
-        '<td class="num">'+fmtRatio(g.cpl)+'</td><td class="num">'+fmtRatio(g.cpmql)+'</td><td class="num">'+fmtRatio(g.cpo)+'</td>';
-      tbody.appendChild(tr);
-    });
-    var isComm = isLumpType(typeFilter);
-    document.getElementById('bd-th-mql').textContent = isComm ? 'MQL' : 'Direct MQL';
-    document.getElementById('bd-th-cpmql').textContent = isComm ? 'Cost per MQL' : 'Cost per Direct MQL';
-    updateBreakdownHeaderIndicators();
-  }
-
-  function fmtPct(n){ return isFinite(n) ? Math.round(n*1000)/10 + '%' : '—'; }
 
   function renderLandingPagesTab(rows){
-    var list = computeGroupStats(rows, function(row){ return field(row,'landingPage') || '(not set)'; }, { sessions: true });
-    var tbody = document.querySelector('#lp-table tbody');
-    tbody.innerHTML = '';
-    list.forEach(function(g, i){
-      var tr = document.createElement('tr');
-      if (!g.leads) tr.className = 'zero';
-      tr.innerHTML = '<td class="rank">'+(i+1)+'</td><td>'+escapeHtml(g.name)+'</td>'+
-        '<td class="num">'+fmtNum(g.sessions)+'</td><td class="num">'+fmtNum(g.leads)+'</td>'+
-        '<td class="num">'+fmtPct(g.sessLead)+'</td><td class="num">'+fmtNum(g.mql)+'</td>'+
-        '<td class="num">'+fmtNum(g.orders)+'</td><td class="num">'+fmtNum(g.cost)+'</td>'+
-        '<td class="num">'+fmtRatio(g.cpl)+'</td><td class="num">'+fmtRatio(g.cpo)+'</td>';
-      tbody.appendChild(tr);
-    });
-    var withData = list.filter(function(g){return g.leads>0;});
-    var best = withData[0], worst = withData[withData.length-1];
+    var list = computeGroupStats(rows, function(row){ return field(row,'landingPage') || '(not set)'; });
+    renderTable('landing', list, function(n){ if (n !== '(not set)') pickSeries('landing', n); }, function(n){ return SERIES.landing.picked === n; });
+    var ranked = list.filter(function(g){ return g.name !== '(not set)' && g.cpl !== null; }).sort(function(a,b){ return a.cpl - b.cpl; });
+    var best = ranked[0], worst = ranked[ranked.length-1];
     els.lpSummary.innerHTML = best
-      ? '<b>Best:</b> '+escapeHtml(best.name)+' &middot; CPL '+fmtNum(best.cpl)+', Sess&rarr;Lead '+fmtPct(best.sessLead)+
-        (worst && worst!==best ? '&nbsp;&nbsp;&middot;&nbsp;&nbsp;<b>Weakest:</b> '+escapeHtml(worst.name)+' &middot; CPL '+fmtNum(worst.cpl) : '')
-      : 'Not enough data in this range.';
-    var top = withData.slice(0,12);
-    drawBarChart('lp-chart', top.map(function(g){return g.name;}), top.map(function(g){return g.cpl;}), 'lp');
+      ? '<b>Best CPL:</b> '+escapeHtml(best.name)+' &middot; '+fmtNum(best.cpl)+', LTS '+fmtMetric('lts', best.lts) +
+        (worst && worst!==best ? '&nbsp;&nbsp;&middot;&nbsp;&nbsp;<b>Weakest:</b> '+escapeHtml(worst.name)+' &middot; '+fmtNum(worst.cpl) : '')
+      : 'No landing page has both cost and leads in this range.';
+    renderSeries('landing', rows, list.filter(function(g){ return g.name !== '(not set)'; }));
   }
 
   function renderCopiesTab(rows){
-    var list = computeGroupStats(rows, function(row){
-      var copy = field(row,'copy');
-      if (!copy) return null; // sheet's own Copy breakdown only looks at rows where Copy is filled
-      var camp = field(row,'campaign') || '(not set)';
-      return camp + ' · ' + copy;
-    });
-    var tbody = document.querySelector('#cp-table tbody');
-    tbody.innerHTML = '';
-    list.forEach(function(g, i){
-      var tr = document.createElement('tr');
-      if (!g.leads) tr.className = 'zero';
-      tr.innerHTML = '<td class="rank">'+(i+1)+'</td><td>'+escapeHtml(g.name)+'</td>'+
-        '<td class="num">'+fmtNum(g.leads)+'</td><td class="num">'+fmtNum(g.mql)+'</td>'+
-        '<td class="num">'+fmtPct(g.mqlOrder)+'</td><td class="num">'+fmtNum(g.orders)+'</td>'+
-        '<td class="num">'+fmtNum(g.cost)+'</td><td class="num">'+fmtRatio(g.cpl)+'</td>';
-      tbody.appendChild(tr);
-    });
-    var withData = list.filter(function(g){return g.leads>0;});
-    var best = withData[0], worst = withData[withData.length-1];
-    els.cpSummary.innerHTML = best
-      ? '<b>Best:</b> '+escapeHtml(best.name)+' &middot; CPL '+fmtNum(best.cpl)+', MQL&rarr;Order '+fmtPct(best.mqlOrder)+
-        (worst && worst!==best ? '&nbsp;&nbsp;&middot;&nbsp;&nbsp;<b>Weakest:</b> '+escapeHtml(worst.name)+' &middot; CPL '+fmtNum(worst.cpl) : '')
-      : 'No copy-tagged rows in this range.';
-    var top = withData.slice(0,12);
-    drawBarChart('cp-chart', top.map(function(g){return g.name;}), top.map(function(g){return g.cpl;}), 'cp');
+    var list = computeGroupStats(rows, SERIES.copies.keyFn);
+    renderTable('copies', list, function(n){ pickSeries('copies', n); }, function(n){ return SERIES.copies.picked === n; });
+    var ranked = list.filter(function(g){ return g.ctr !== null; }).sort(function(a,b){ return b.ctr - a.ctr; });
+    els.cpSummary.innerHTML = !list.length
+      ? 'No row in this range has a value in the Copy column, so there is nothing to compare. Fill Copy on the Data tab.'
+      : (ranked.length ? '<b>Best CTR:</b> '+escapeHtml(ranked[0].name)+' &middot; '+fmtMetric('ctr', ranked[0].ctr) : 'No copy has both impressions and clicks in this range.');
+    renderSeries('copies', rows, list);
   }
 
   function renderBriefTab(rows){
@@ -1515,7 +1686,12 @@
     TARGETS = payload.targets || { fields: [], rows: [] };
     TARGET_IDX = {};
     TARGETS.fields.forEach(function(f,i){ TARGET_IDX[f] = i; });
-    var badCells = sanitizeNumbers(RAW, TARGETS);
+    sanitizeNumbers(RAW, TARGETS);
+    // "---" and the like are the sheet's placeholder for "none"
+    ['landingPage','copy'].forEach(function(name){
+      var i = FIELD_IDX[name];
+      RAW.rows.forEach(function(row){ if (/^[\s\-\u2013\u2014]+$/.test(String(row[i]))) row[i] = ''; });
+    });
     TARGETS_BY_KEY = {};
     TARGETS.rows.forEach(function(row){
       var key = row[TARGET_IDX.year] + '|' + row[TARGET_IDX.month];
@@ -1523,6 +1699,10 @@
     });
 
     CHANNEL_TYPES = payload.channelTypes || [];
+    if (BUILTIN_AOV_ === null) BUILTIN_AOV_ = AOV_IRR;
+    INPUTS = readInputs(payload.inputs);
+    AOV_IRR = INPUTS ? INPUTS.aov : BUILTIN_AOV_;
+    REVENUE_SHARE = INPUTS && INPUTS.share > 0 ? INPUTS.share / 100 : 1;
 
     renderFilterOptions();
     refreshSourceMedium();
@@ -1543,7 +1723,7 @@
         positionTabIndicator(false);
         setStatus('live', (RAW.rows.length) + ' rows loaded' + (coercedBad ? ' \u00b7 \u26a0 ' + coercedBad + ' cell(s) in number columns were not numbers and were read as 0 \u2014 check the Data tab' : '') + (TARGET_IDX.costPremium === undefined ? ' · ⚠ old Apps Script: budget by type is not being served — redeploy Code.gs' : ''));
         var t = data.generatedAt ? new Date(data.generatedAt) : new Date();
-        els.footerTime.textContent = t.toLocaleString();
+        els.footerTime.textContent = t.toLocaleString() + (INPUTS ? ' · targets from the KPI Inputs tab' : ' · KPI Inputs tab not connected');
       })
       .catch(function(err){
         showOnly('error-state');
@@ -1571,14 +1751,11 @@
   els.trendGranularitySelect.addEventListener('change', function(){ trendGranularity = els.trendGranularitySelect.value; renderTrend(filteredRows()); });
   els.forecastToggle.addEventListener('change', function(){ forecastOn = els.forecastToggle.checked; renderTrend(filteredRows()); });
   els.breakdownDimSelect.addEventListener('change', function(){ breakdownDim = els.breakdownDimSelect.value; renderBreakdown(filteredRows()); });
-  document.querySelectorAll('#breakdown-table th.sortable').forEach(function(th){
-    th.addEventListener('click', function(){
-      var key = th.dataset.sort;
-      if (breakdownSort.key === key) breakdownSort.dir = breakdownSort.dir === 'asc' ? 'desc' : 'asc';
-      else breakdownSort = { key: key, dir: BREAKDOWN_SORT_DEFAULT_DIR_[key] || 'asc' };
-      renderBreakdown(filteredRows());
-    });
+  [['lpMetric','landing','metric'], ['lpGran','landing','gran'], ['cpMetric','copies','metric'], ['cpGran','copies','gran']].forEach(function(x){
+    els[x[0]].value = SERIES[x[1]][x[2]];
+    els[x[0]].addEventListener('change', function(){ SERIES[x[1]][x[2]] = els[x[0]].value; renderActiveTab(); });
   });
+  document.querySelectorAll('.export-btn').forEach(function(b){ b.addEventListener('click', function(){ exportTable(b.dataset.export, b); }); });
   els.dateFilterSelect.addEventListener('change', function(){ dateFilter = els.dateFilterSelect.value; renderAll(); });
   ['fromY','fromM','fromD'].forEach(function(k){ els[k].addEventListener('change', function(){ onCustomDateChange('from'); }); });
   ['toY','toM','toD'].forEach(function(k){ els[k].addEventListener('change', function(){ onCustomDateChange('to'); }); });
